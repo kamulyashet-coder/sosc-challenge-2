@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Paste a GitHub issue link and find out whether it is likely available, already taken, or inactive.">
+  <meta name="theme-color" content="#f5f1e8">
+  <title>Good First Issue Checker</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231b5c43'/%3E%3Cpath d='M18 33l9 9 19-21' fill='none' stroke='%23fffdf8' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <!-- Inline icon sprite: keeps the page dependency-free. -->
+  <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="m20 6-11 11-5-5"/></symbol>
+    <symbol id="icon-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+    <symbol id="icon-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></symbol>
+    <symbol id="icon-user-check" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7 1.2 0 2.3.3 3.3.8M16 11l2.5 2.5L23 9"/></symbol>
+    <symbol id="icon-slash" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6 18.4 18.4"/></symbol>
+    <symbol id="icon-alert" viewBox="0 0 24 24"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 9v5"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></symbol>
+    <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="icon-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+    <symbol id="icon-message" viewBox="0 0 24 24"><path d="M21 14a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></symbol>
+    <symbol id="icon-star" viewBox="0 0 24 24"><path d="m12 2.8 2.8 5.8 6.4.9-4.6 4.5 1.1 6.3-5.7-3-5.7 3 1.1-6.3-4.6-4.5 6.4-.9L12 2.8Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="icon-fork" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.2"/><circle cx="18" cy="5" r="2.2"/><circle cx="12" cy="19" r="2.2"/><path d="M6 7.2v2.3a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V7.2M12 12.5v4.3"/></symbol>
+    <symbol id="icon-issue" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="icon-sliders" viewBox="0 0 24 24"><path d="M4 7h5M13 7h7M4 17h7M15 17h5"/><circle cx="11" cy="7" r="2"/><circle cx="13" cy="17" r="2"/></symbol>
+    <symbol id="icon-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="icon-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#checker">Skip to the checker</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="Good First Issue Checker home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg class="icon"><use href="#icon-check"></use></svg>
+        </span>
+        <span class="brand-text">Good First Issue <span>Checker</span></span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#how-it-works">How it works</a>
+        <a class="nav-pill" href="https://github.com/issues?q=is%3Aissue%20state%3Aopen%20label%3A%22good%20first%20issue%22%20no%3Aassignee" target="_blank" rel="noopener noreferrer">
+          Browse issues
+          <svg class="icon icon-sm"><use href="#icon-external"></use></svg>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container hero-inner">
+        <p class="hero-kicker"><span class="live-dot" aria-hidden="true"></span> A small tool for open-source contributors</p>
+        <h1 id="hero-title">Is this issue <em>actually</em> up for grabs?</h1>
+        <p class="hero-lead">Paste a GitHub issue link. We’ll read the assignees and the conversation, then tell you whether it looks available, already taken, or too quiet to bother with.</p>
+
+        <div class="checker-card" id="checker">
+          <form id="check-form" novalidate>
+            <label class="sr-only" for="issue-input">GitHub issue link</label>
+            <div class="input-row">
+              <div class="input-wrap">
+                <svg class="icon input-icon" aria-hidden="true"><use href="#icon-search"></use></svg>
+                <input
+                  id="issue-input"
+                  name="issue"
+                  type="text"
+                  placeholder="github.com/owner/repo/issues/123"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  inputmode="url"
+                  aria-describedby="input-hint input-error"
+                >
+              </div>
+              <button class="btn btn-primary" id="check-button" type="submit">
+                <span class="btn-label">Check issue</span>
+                <span class="btn-spinner" aria-hidden="true"></span>
+                <svg class="icon btn-arrow" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+              </button>
+            </div>
+            <p class="form-error" id="input-error" role="alert" hidden></p>
+            <p class="input-hint" id="input-hint">Works with a full link or shorthand like <code>owner/repo#123</code>.</p>
+
+            <div class="examples" aria-label="Example issues">
+              <span class="examples-label">Try a live example</span>
+              <button class="example-chip" type="button" data-example="https://github.com/processing/p5.js/issues/9316" title="Live issue — its current status may differ from when this example was picked.">
+                <span class="example-dot" data-status="available" aria-hidden="true"></span>p5.js #9316
+              </button>
+              <button class="example-chip" type="button" data-example="https://github.com/excalidraw/excalidraw/issues/2236" title="Live issue — its current status may differ from when this example was picked.">
+                <span class="example-dot" data-status="taken" aria-hidden="true"></span>Excalidraw #2236
+              </button>
+              <button class="example-chip" type="button" data-example="https://github.com/processing/p5.js/issues/7548" title="Live issue — its current status may differ from when this example was picked.">
+                <span class="example-dot" data-status="inactive" aria-hidden="true"></span>p5.js #7548
+              </button>
+            </div>
+
+            <details class="settings" id="settings">
+              <summary>
+                <span class="settings-summary-main">
+                  <svg class="icon" aria-hidden="true"><use href="#icon-sliders"></use></svg>
+                  <span>Optional: personalize your check</span>
+                  <span class="settings-badge" id="viewer-badge" hidden></span>
+                </span>
+                <svg class="icon settings-chevron" aria-hidden="true"><use href="#icon-chevron"></use></svg>
+              </summary>
+              <div class="settings-body">
+                <div class="field">
+                  <label for="viewer-input">Your GitHub username <span>optional</span></label>
+                  <input id="viewer-input" type="text" placeholder="octocat" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="39">
+                  <p class="field-help">If an issue is assigned only to you, we’ll say “Assigned to you” instead of “Taken”.</p>
+                </div>
+                <div class="field">
+                  <label for="token-input">GitHub token <span>optional</span></label>
+                  <input id="token-input" type="password" placeholder="ghp_… or github_pat_…" autocomplete="off" spellcheck="false">
+                  <p class="field-help">Raises GitHub’s limit from 60 to 5,000 requests an hour. Kept in this tab only and sent only to GitHub.</p>
+                </div>
+                <div class="settings-foot">
+                  <p>A classic token with no scopes is enough for public data. <a href="https://github.com/settings/tokens/new?description=Good%20First%20Issue%20Checker" target="_blank" rel="noopener noreferrer">Create a token <svg class="icon icon-xs" aria-hidden="true"><use href="#icon-external"></use></svg></a></p>
+                  <button class="text-button" id="clear-settings" type="button">Clear saved details</button>
+                </div>
+              </div>
+            </details>
+
+            <p class="rate-meter" id="rate-meter" hidden>
+              <span class="rate-dot" aria-hidden="true"></span>
+              <span id="rate-text"></span>
+            </p>
+          </form>
+        </div>
+
+        <p class="hero-footnote">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-issue"></use></svg>
+          Uses live public GitHub data. No sign-in needed.
+        </p>
+      </div>
+    </section>
+
+    <section class="results-region container" id="results-region" aria-label="Check results">
+      <div class="announcer sr-only" id="announcer" role="status" aria-live="polite"></div>
+
+      <div class="loading-card" id="loading-state" role="status" hidden>
+        <span class="loader" aria-hidden="true"><span></span><span></span><span></span></span>
+        <div>
+          <p class="loading-title">Reading the issue and its conversation…</p>
+          <p class="loading-sub">Asking GitHub for the assignees, latest reply, and project details.</p>
+        </div>
+      </div>
+
+      <div class="error-card" id="error-state" role="alert" tabindex="-1" hidden>
+        <span class="error-icon" aria-hidden="true"><svg class="icon"><use href="#icon-alert"></use></svg></span>
+        <div class="error-copy">
+          <p class="eyebrow">Couldn’t check that issue</p>
+          <h2 id="error-title">Something got in the way</h2>
+          <p id="error-message"></p>
+        </div>
+        <div class="error-actions">
+          <button class="btn btn-secondary" id="retry-button" type="button">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-refresh"></use></svg>
+            Try again
+          </button>
+          <button class="btn btn-ghost" id="error-settings-button" type="button">Open settings</button>
+        </div>
+      </div>
+
+      <article class="result" id="result" data-status="available" tabindex="-1" hidden>
+        <div class="verdict-card">
+          <div class="verdict-main">
+            <p class="eyebrow">
+              <span class="live-dot" aria-hidden="true"></span>
+              Verdict
+              <span class="eyebrow-sep" aria-hidden="true">/</span>
+              <span class="eyebrow-repo" id="verdict-repo"></span>
+            </p>
+            <h2 class="verdict-title" id="verdict-title">Likely available</h2>
+            <p class="verdict-summary" id="verdict-summary"></p>
+          </div>
+          <div class="verdict-side" aria-hidden="true">
+            <div class="stamp">
+              <span class="stamp-inner">
+                <svg class="icon stamp-icon"><use id="verdict-icon-use" href="#icon-check"></use></svg>
+                <span class="stamp-label" id="verdict-stamp-label">Available</span>
+              </span>
+            </div>
+            <p class="verdict-time" id="verdict-time">Checked just now</p>
+          </div>
+        </div>
+
+        <div class="signals" aria-label="Signals we checked">
+          <div class="signal" id="signal-claim" data-tone="good">
+            <span class="signal-icon" aria-hidden="true"><svg class="icon"><use id="signal-claim-icon" href="#icon-user"></use></svg></span>
+            <div class="signal-copy">
+              <p class="signal-label">Claim</p>
+              <p class="signal-value" id="signal-claim-value"></p>
+              <p class="signal-detail" id="signal-claim-detail"></p>
+            </div>
+          </div>
+          <div class="signal" id="signal-activity" data-tone="good">
+            <span class="signal-icon" aria-hidden="true"><svg class="icon"><use id="signal-activity-icon" href="#icon-message"></use></svg></span>
+            <div class="signal-copy">
+              <p class="signal-label">Activity</p>
+              <p class="signal-value" id="signal-activity-value"></p>
+              <p class="signal-detail" id="signal-activity-detail"></p>
+            </div>
+          </div>
+          <div class="signal" id="signal-state" data-tone="good">
+            <span class="signal-icon" aria-hidden="true"><svg class="icon"><use id="signal-state-icon" href="#icon-issue"></use></svg></span>
+            <div class="signal-copy">
+              <p class="signal-label">Issue state</p>
+              <p class="signal-value" id="signal-state-value"></p>
+              <p class="signal-detail" id="signal-state-detail"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="advice" id="advice">
+          <span class="advice-icon" aria-hidden="true"><svg class="icon"><use href="#icon-arrow"></use></svg></span>
+          <div class="advice-copy">
+            <h3 id="advice-title"></h3>
+            <p id="advice-text"></p>
+          </div>
+          <a class="advice-link" id="advice-link" href="#" target="_blank" rel="noopener noreferrer">
+            <span id="advice-link-text">Open issue</span>
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-external"></use></svg>
+          </a>
+        </div>
+
+        <div class="result-grid">
+          <section class="panel issue-panel" aria-labelledby="issue-panel-title">
+            <div class="panel-head">
+              <h3 id="issue-panel-title">Issue preview</h3>
+              <a class="panel-link" id="issue-link" href="#" target="_blank" rel="noopener noreferrer">
+                View on GitHub
+                <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-external"></use></svg>
+              </a>
+            </div>
+
+            <p class="issue-repo" id="issue-repo-label"></p>
+            <h4 class="issue-title" id="issue-title"></h4>
+
+            <div class="issue-meta">
+              <img class="avatar avatar-sm" id="issue-author-avatar" src="" alt="" width="28" height="28" loading="lazy" referrerpolicy="no-referrer">
+              <span>Opened by <a id="issue-author-link" href="#" target="_blank" rel="noopener noreferrer"></a></span>
+              <span class="meta-dot" aria-hidden="true">·</span>
+              <span id="issue-opened"></span>
+            </div>
+
+            <div class="label-row" id="issue-labels" aria-label="Labels"></div>
+
+            <div class="issue-body-wrap">
+              <p class="issue-body" id="issue-body"></p>
+              <button class="text-button body-toggle" id="body-toggle" type="button" aria-expanded="false" aria-controls="issue-body" hidden>Show more</button>
+            </div>
+
+            <div class="reply" id="reply-block">
+              <div class="reply-head">
+                <p class="reply-kicker">Latest reply</p>
+                <a class="reply-link" id="reply-link" href="#" target="_blank" rel="noopener noreferrer" hidden>
+                  View reply
+                  <svg class="icon icon-xs" aria-hidden="true"><use href="#icon-external"></use></svg>
+                </a>
+              </div>
+              <div class="reply-content" id="reply-content" hidden>
+                <img class="avatar avatar-sm" id="reply-avatar" src="" alt="" width="32" height="32" loading="lazy" referrerpolicy="no-referrer">
+                <div class="reply-main">
+                  <p class="reply-meta"><a id="reply-author" href="#" target="_blank" rel="noopener noreferrer"></a> <span id="reply-time"></span></p>
+                  <p class="reply-body" id="reply-body"></p>
+                </div>
+              </div>
+              <p class="reply-empty" id="reply-empty" hidden>No one has commented on this issue yet.</p>
+            </div>
+          </section>
+
+          <section class="panel project-panel" aria-labelledby="project-panel-title">
+            <div class="panel-head">
+              <h3 id="project-panel-title">Project steward</h3>
+              <a class="panel-link" id="repo-link" href="#" target="_blank" rel="noopener noreferrer">
+                Visit repo
+                <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-external"></use></svg>
+              </a>
+            </div>
+
+            <div class="owner">
+              <img class="avatar avatar-lg" id="owner-avatar" src="" alt="" width="48" height="48" loading="lazy" referrerpolicy="no-referrer">
+              <div class="owner-copy">
+                <p class="owner-label">Maintained by</p>
+                <a class="owner-name" id="owner-link" href="#" target="_blank" rel="noopener noreferrer"></a>
+                <p class="owner-type" id="owner-type"></p>
+              </div>
+            </div>
+
+            <p class="repo-description" id="repo-description"></p>
+
+            <dl class="repo-stats">
+              <div>
+                <dt><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-star"></use></svg> Stars</dt>
+                <dd id="repo-stars">—</dd>
+              </div>
+              <div>
+                <dt><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-fork"></use></svg> Forks</dt>
+                <dd id="repo-forks">—</dd>
+              </div>
+              <div>
+                <dt title="Open issues and pull requests"><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-issue"></use></svg> Open items</dt>
+                <dd id="repo-open">—</dd>
+              </div>
+            </dl>
+
+            <p class="repo-pushed" id="repo-pushed"></p>
+
+            <p class="archived-note" id="archived-banner" hidden>
+              <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-alert"></use></svg>
+              This repository is archived, so maintainers may not respond.
+            </p>
+          </section>
+        </div>
+      </article>
+    </section>
+
+    <section class="recent-section container" id="recent-section" aria-labelledby="recent-title" hidden>
+      <div class="recent-head">
+        <div>
+          <p class="eyebrow">Pick up where you left off</p>
+          <h2 id="recent-title">Recent checks</h2>
+        </div>
+        <button class="text-button" id="clear-recent" type="button">Clear history</button>
+      </div>
+      <ol class="recent-list" id="recent-list"></ol>
+      <p class="recent-note">Saved in this browser only. Statuses may change — click one to check it again.</p>
+    </section>
+
+    <section class="how-section" id="how-it-works" aria-labelledby="how-title">
+      <div class="container">
+        <div class="section-intro">
+          <p class="eyebrow">The rules</p>
+          <h2 id="how-title">Three simple checks. No guesswork.</h2>
+          <p>Every verdict comes from the same public signals you could read yourself. Here is exactly what we look at.</p>
+        </div>
+
+        <div class="rule-grid">
+          <article class="rule-card rule-taken">
+            <div class="rule-top">
+              <span class="rule-number">01</span>
+              <span class="rule-icon" aria-hidden="true"><svg class="icon"><use href="#icon-user"></use></svg></span>
+            </div>
+            <p class="rule-label">Claim</p>
+            <h3>Someone else is assigned</h3>
+            <p class="rule-text">An issue counts as <strong>taken</strong> as soon as another GitHub user is assigned to it. Add your username in settings and an issue assigned only to you becomes <strong>“Assigned to you”</strong> instead.</p>
+            <p class="rule-code"><span>assignee: @someone</span><span class="rule-result">→ taken</span></p>
+          </article>
+
+          <article class="rule-card rule-inactive">
+            <div class="rule-top">
+              <span class="rule-number">02</span>
+              <span class="rule-icon" aria-hidden="true"><svg class="icon"><use href="#icon-clock"></use></svg></span>
+            </div>
+            <p class="rule-label">Activity</p>
+            <h3>No reply for 3 days</h3>
+            <p class="rule-text">We look at the opening date and the newest comment. Once <strong>3 full days</strong> pass without a new comment, the thread is flagged <strong>inactive</strong> — even if someone is still assigned to it.</p>
+            <p class="rule-code"><span>last reply: 3d ago</span><span class="rule-result">→ inactive</span></p>
+          </article>
+
+          <article class="rule-card rule-available">
+            <div class="rule-top">
+              <span class="rule-number">03</span>
+              <span class="rule-icon" aria-hidden="true"><svg class="icon"><use href="#icon-check"></use></svg></span>
+            </div>
+            <p class="rule-label">Open door</p>
+            <h3>Open, unassigned, and active</h3>
+            <p class="rule-text">If the issue is open, nobody else is assigned, and there has been a comment within the last 3 days, we call it <strong>likely available</strong>. A brand-new issue with no comments yet stays active for its first 3 days.</p>
+            <p class="rule-code"><span>open + no assignee + reply &lt; 3d</span><span class="rule-result">→ available</span></p>
+          </article>
+        </div>
+
+        <div class="rules-note">
+          <svg class="icon" aria-hidden="true"><use href="#icon-issue"></use></svg>
+          <p><strong>How the verdict is picked:</strong> Closed → Taken → Yours → Inactive → Likely available. A taken issue can still carry an “Inactive” flag in its activity signal. This is a guide, not a guarantee — maintainers can change things at any time, so always read the thread and be kind.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p><span class="brand-mark brand-mark-sm" aria-hidden="true"><svg class="icon"><use href="#icon-check"></use></svg></span> Good First Issue Checker</p>
+      <p class="footer-note">Built with plain HTML, CSS, and JavaScript. Data comes from GitHub’s public API and may be delayed.</p>
+    </div>
+  </footer>
+</body>
+</html>
