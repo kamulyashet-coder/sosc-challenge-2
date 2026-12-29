@@ -4,6 +4,11 @@ Paste a GitHub issue link and find out whether it looks **available**, **already
 
 Built with plain **HTML, CSS, and JavaScript**. No frameworks, no build step, no server, no sign-up.
 
+## The problem
+
+Beginners see a "good first issue" but they don't know whether someone is already working on it.
+So they may waste time choosing an issue that is already taken or has already been fixed.
+
 ## What it tells you
 
 | Verdict | Meaning |
@@ -25,6 +30,12 @@ Verdicts are picked in this order: **Closed → Taken → Yours → Inactive →
 Each check also shows the issue preview, the latest reply, labels, comment count, the repository owner, stars/forks/open items, and the last push date.
 
 ## Run it
+
+```
+git clone https://github.com/kamulyashet-coder/sosc-challenge-2.git
+cd sosc-challenge-2
+```
+
 
 No installation is needed.
 
@@ -114,6 +125,8 @@ Issue titles, descriptions, labels, and comments are always inserted with `textC
 
 ## Limitations (and why the verdict is a guide)
 
+- The tool does not check linked pull requests, so it may say an issue is available even when someone has already submitted a fix.
+- It can show "Active" even when the assigned person has not worked on the issue for years, because someone recently added a comment.
 - **Taken** is based on GitHub's **assignee field**. Someone saying “I'd like to work on this” in a comment does not mark an issue as taken, because that field cannot be verified automatically. Always read the latest comments.
 - **Inactive** is based on the newest comment (or the opening time if there are no comments). Label changes, edits to the issue body, and other metadata updates do not count as replies.
 - Only **public** issues are visible without signing in. Private issues return “Issue not found”.
